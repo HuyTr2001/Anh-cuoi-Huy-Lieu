@@ -50,6 +50,11 @@
   const lightboxCategoryEl = document.getElementById('lightbox-category');
   const lightboxCaptionEl = document.getElementById('lightbox-caption');
   const lightboxCloseBtn = document.getElementById('lightbox-close');
+  const lightboxSlideshowBtn = document.getElementById('lightbox-slideshow');
+  const slideshowIconEl = document.getElementById('slideshow-icon');
+  const slideshowLabelEl = document.getElementById('slideshow-label');
+  const lightboxProgressTrackEl = document.getElementById('lightbox-progress-track');
+  const lightboxProgressBarEl = document.getElementById('lightbox-progress-bar');
   const lightboxPrevBtn = document.getElementById('lightbox-prev');
   const lightboxNextBtn = document.getElementById('lightbox-next');
   const lightboxDownloadLink = document.getElementById('lightbox-download');
@@ -64,10 +69,19 @@
   let activeEventId = data.events[0] ? data.events[0].id : 'dam-hoi';
   let activeCategory = 'all';
   let filteredPhotos = [];
+  let visibleCounts = {};
   let currentLightboxIndex = -1;
   let lastRenderedWidth = 0;
   let lastFocusedBeforeLightbox = null;
   let toastTimer = null;
+  let rowRevealObserver = null;
+  let isSlideshowRunning = false;
+  let slideshowTimer = null;
+  const SLIDESHOW_INTERVAL_MS = 4000;
+  const INITIAL_ALL_PER_CHAPTER = 6;
+  const STEP_ALL_PER_CHAPTER = 12;
+  const INITIAL_SINGLE_CAT = 12;
+  const STEP_SINGLE_CAT = 16;
 
   function getEventById(evId) {
     return data.events.find(function (e) {
@@ -124,10 +138,62 @@
   }
 
   /* ------------------------------------------------------------------------
-     2. 3 THẺ CHỌN BUỔI LỄ & BỘ LỌC CON BÊN TRONG
+     2. 3 THẺ CHỌN BUỔI LỄ & BỘ LỌC CON BÊN TRONG (VỚI HIỆU ỨNG GIỌT NƯỚC MỀM)
      ------------------------------------------------------------------------ */
+  function spawnWaterRipple(el, event) {
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 0.9;
+    const x = (event && typeof event.clientX === 'number' && event.clientX > 0)
+      ? (event.clientX - rect.left - size / 2)
+      : (rect.width / 2 - size / 2);
+    const y = (event && typeof event.clientY === 'number' && event.clientY > 0)
+      ? (event.clientY - rect.top - size / 2)
+      : (rect.height / 2 - size / 2);
+
+    const ripple = document.createElement('span');
+    ripple.className = 'water-ripple-dot';
+    ripple.style.width = size + 'px';
+    ripple.style.height = size + 'px';
+    ripple.style.left = x + 'px';
+    ripple.style.top = y + 'px';
+
+    el.appendChild(ripple);
+    setTimeout(function () {
+      if (ripple.parentNode) ripple.parentNode.removeChild(ripple);
+    }, 760);
+  }
+
+  function triggerSoftBloom(el) {
+    if (!el) return;
+    el.classList.remove('soft-switch-in');
+    void el.offsetWidth;
+    el.classList.add('soft-switch-in');
+  }
+
+  // Tự động gắn hiệu ứng giọt nước mềm cho các nút tương tác toàn trang
+  document.addEventListener('pointerdown', function (e) {
+    const target = e.target.closest('.event-tab-btn, .filter-btn, .nav-link, .btn-load-more, .btn-primary-large, .btn-secondary-large, .btn-scroll-top');
+    if (target) {
+      spawnWaterRipple(target, e);
+    }
+  });
+
+  let renderedSubFilterEventId = null;
+
   function renderEventTabs() {
     if (!eventTabsEl) return;
+
+    const existingBtns = eventTabsEl.querySelectorAll('.event-tab-btn');
+    if (existingBtns.length === data.events.length) {
+      existingBtns.forEach(function (btn) {
+        const isActive = btn.dataset.eventId === activeEventId;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+      return;
+    }
+
     eventTabsEl.innerHTML = '';
 
     data.events.forEach(function (ev) {
@@ -145,13 +211,10 @@
       const titleSpan = document.createElement('span');
       titleSpan.className = 'event-tab-title';
       titleSpan.textContent = ev.title;
-
-      const badgeSpan = document.createElement('span');
-      badgeSpan.className = 'event-tab-badge';
-      badgeSpan.textContent = ev.photoCount > 0 ? (ev.photoCount + ' ảnh') : 'Sắp cập nhật';
-
       topRow.appendChild(titleSpan);
-      topRow.appendChild(badgeSpan);
+
+      const bottomRow = document.createElement('span');
+      bottomRow.className = 'event-tab-bottom';
 
       const metaSpan = document.createElement('span');
       metaSpan.className = 'event-tab-meta';
@@ -161,8 +224,15 @@
         metaSpan.textContent = ev.photoCount > 0 ? 'Đã sẵn sàng xem & tải ảnh' : 'Đang cập nhật';
       }
 
+      const badgeSpan = document.createElement('span');
+      badgeSpan.className = 'event-tab-badge';
+      badgeSpan.textContent = ev.photoCount > 0 ? (ev.photoCount + ' ảnh') : 'Sắp cập nhật';
+
+      bottomRow.appendChild(metaSpan);
+      bottomRow.appendChild(badgeSpan);
+
       btn.appendChild(topRow);
-      btn.appendChild(metaSpan);
+      btn.appendChild(bottomRow);
 
       btn.addEventListener('click', function () {
         selectEvent(ev.id, 'all');
@@ -174,6 +244,20 @@
 
   function renderSubFilters(ev, eventPhotos) {
     if (!filterBarEl) return;
+
+    if (renderedSubFilterEventId === ev.id) {
+      const existingBtns = filterBarEl.querySelectorAll('.filter-btn');
+      if (existingBtns.length > 0) {
+        existingBtns.forEach(function (btn) {
+          const isActive = btn.dataset.catId === activeCategory;
+          btn.classList.toggle('is-active', isActive);
+          btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+        return;
+      }
+    }
+
+    renderedSubFilterEventId = ev.id;
     filterBarEl.innerHTML = '';
 
     const items = [{ id: 'all', label: 'Xem tất cả', count: eventPhotos.length }];
@@ -186,13 +270,13 @@
       }
     });
 
-    // Nếu chỉ có 1 mục con duy nhất thì vẫn hiện gọn gàng
     items.forEach(function (cat) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'filter-btn' + (activeCategory === cat.id ? ' is-active' : '');
       btn.setAttribute('role', 'tab');
       btn.setAttribute('aria-selected', activeCategory === cat.id ? 'true' : 'false');
+      btn.dataset.catId = cat.id;
 
       const labelSpan = document.createElement('span');
       labelSpan.textContent = cat.label;
@@ -221,6 +305,7 @@
   function selectEvent(evId, catId) {
     activeEventId = evId;
     activeCategory = catId || 'all';
+    visibleCounts = {};
 
     const ev = getEventById(activeEventId);
     const eventPhotos = getPhotosForEvent(activeEventId);
@@ -238,6 +323,7 @@
       }
       if (emptyEventCardEl) {
         emptyEventCardEl.hidden = false;
+        triggerSoftBloom(emptyEventCardEl);
         if (emptyEventDateEl) {
           emptyEventDateEl.textContent = ev.dateLabel ? ('Ngày ' + ev.dateLabel) : 'Sắp cập nhật';
         }
@@ -251,6 +337,7 @@
     if (emptyEventCardEl) emptyEventCardEl.hidden = true;
     if (subfilterWrapperEl) subfilterWrapperEl.hidden = false;
     if (photoGridEl) photoGridEl.hidden = false;
+    triggerSoftBloom(document.getElementById('active-category-bar'));
 
     if (activeCategory === 'all') {
       filteredPhotos = eventPhotos;
@@ -492,15 +579,48 @@
       });
     }
 
+    // Ngắt observer cũ trước khi vẽ lại lưới
+    if (rowRevealObserver) {
+      rowRevealObserver.disconnect();
+      rowRevealObserver = null;
+    }
+
+    const supportsObserver = typeof window.IntersectionObserver === 'function';
+    if (supportsObserver) {
+      rowRevealObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            if (rowRevealObserver) rowRevealObserver.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: '0px 0px 80px 0px', threshold: 0.04 });
+    }
+
     // Sắp xếp nhẹ trong mỗi chương: gom ảnh ngang đi với ảnh ngang, ảnh dọc đi với ảnh dọc
-    // giúp các hàng trông thật cân đối, sang trọng và không bị so le trên cả điện thoại lẫn máy tính
+    // Đồng thời phân trang gọn gàng với nút "Xem thêm" nhưng Lightbox vẫn duyệt đủ toàn bộ ảnh
     const orderedForLightbox = [];
     let globalIndex = 0;
+    let totalRenderedNow = 0;
 
     chapters.forEach(function (chap) {
       const landscapes = chap.photos.filter(function (p) { return !p.isPortrait; });
       const portraits = chap.photos.filter(function (p) { return p.isPortrait; });
       const sortedPhotos = landscapes.concat(portraits);
+
+      const chapterStartGlobalIdx = globalIndex;
+      sortedPhotos.forEach(function (p) {
+        orderedForLightbox.push(p);
+        globalIndex++;
+      });
+
+      const defaultLimit = (activeCategory === 'all') ? INITIAL_ALL_PER_CHAPTER : INITIAL_SINGLE_CAT;
+      const stepCount = (activeCategory === 'all') ? STEP_ALL_PER_CHAPTER : STEP_SINGLE_CAT;
+      const limitKey = activeEventId + ':' + activeCategory + ':' + chap.id;
+      const currentLimit = visibleCounts[limitKey] || defaultLimit;
+      const visibleSlice = sortedPhotos.slice(0, currentLimit);
+      const remaining = Math.max(0, sortedPhotos.length - visibleSlice.length);
+      totalRenderedNow += visibleSlice.length;
 
       const chapterEl = document.createElement('div');
       chapterEl.className = 'gallery-chapter';
@@ -535,9 +655,10 @@
       const galleryEl = document.createElement('div');
       galleryEl.className = 'justified-gallery';
 
-      const rows = buildJustifiedRows(sortedPhotos, containerWidth, targetHeight, gap, isMobile);
+      const rows = buildJustifiedRows(visibleSlice, containerWidth, targetHeight, gap, isMobile);
+      let idxWithinChapter = 0;
 
-      rows.forEach(function (row) {
+      rows.forEach(function (row, rowIdx) {
         const rowEl = document.createElement('div');
         rowEl.className = 'justified-row';
 
@@ -545,12 +666,10 @@
         const totalGaps = gap * (row.items.length - 1);
 
         row.items.forEach(function (photo, idxInRow) {
-          const lbIndex = globalIndex;
-          orderedForLightbox.push(photo);
-          globalIndex++;
+          const lbIndex = chapterStartGlobalIdx + idxWithinChapter;
+          idxWithinChapter++;
 
           let itemW = row.height * getPhotoRatio(photo);
-          // Khớp chính xác pixel cuối hàng để mép phải thẳng tắp tuyệt đối
           if (row.justified && idxInRow === row.items.length - 1) {
             itemW = Math.max(40, containerWidth - totalGaps - usedWidth);
           } else {
@@ -562,15 +681,65 @@
           rowEl.appendChild(cardEl);
         });
 
+        if (rowRevealObserver) {
+          rowEl.style.transitionDelay = Math.min(rowIdx * 45, 180) + 'ms';
+          rowRevealObserver.observe(rowEl);
+        } else {
+          rowEl.classList.add('is-revealed');
+        }
+
         galleryEl.appendChild(rowEl);
       });
 
       chapterEl.appendChild(galleryEl);
+
+      // Nút "Xem thêm" gọn đẹp khi chương vẫn còn ảnh chưa mở
+      if (remaining > 0) {
+        const moreWrap = document.createElement('div');
+        moreWrap.className = 'load-more-wrap';
+
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'btn-load-more';
+
+        const labelText = chap.showHeader
+          ? ('Xem thêm ảnh ' + chap.title)
+          : 'Xem thêm ảnh';
+
+        const spanText = document.createElement('span');
+        spanText.textContent = labelText;
+
+        const spanCount = document.createElement('span');
+        spanCount.className = 'btn-load-more-count';
+        spanCount.textContent = 'còn ' + remaining + ' ảnh';
+
+        moreBtn.appendChild(spanText);
+        moreBtn.appendChild(spanCount);
+
+        moreBtn.addEventListener('click', function () {
+          const savedScrollY = window.scrollY;
+          visibleCounts[limitKey] = currentLimit + stepCount;
+          renderPhotoGrid();
+          window.scrollTo({ top: savedScrollY, behavior: 'auto' });
+        });
+
+        moreWrap.appendChild(moreBtn);
+        chapterEl.appendChild(moreWrap);
+      }
+
       photoGridEl.appendChild(chapterEl);
     });
 
-    // Đồng bộ thứ tự trình xem ảnh phóng to theo đúng thứ tự hiển thị
+    // Đồng bộ thứ tự trình xem ảnh phóng to (đủ 100% ảnh kể cả phần chưa bấm Xem thêm)
     filteredPhotos = orderedForLightbox;
+
+    if (activeCatCountEl) {
+      if (totalRenderedNow < filteredPhotos.length) {
+        activeCatCountEl.textContent = 'Đang xem ' + totalRenderedNow + ' / ' + filteredPhotos.length + ' bức ảnh';
+      } else {
+        activeCatCountEl.textContent = 'Đang hiển thị đủ ' + filteredPhotos.length + ' bức ảnh';
+      }
+    }
   }
 
   let resizeTimer = null;
@@ -603,11 +772,59 @@
   }
 
   function closeLightbox() {
+    stopSlideshow(false);
     lightboxEl.hidden = true;
     document.body.classList.remove('lightbox-open');
     currentLightboxIndex = -1;
     if (lastFocusedBeforeLightbox && typeof lastFocusedBeforeLightbox.focus === 'function') {
       lastFocusedBeforeLightbox.focus();
+    }
+  }
+
+  function restartSlideshowProgress() {
+    if (!lightboxProgressBarEl) return;
+    lightboxProgressBarEl.classList.remove('is-animating');
+    void lightboxProgressBarEl.offsetWidth; // Kích hoạt lại chuyển động thanh tiến trình
+    lightboxProgressBarEl.classList.add('is-animating');
+  }
+
+  function updateSlideshowUI() {
+    if (!lightboxSlideshowBtn) return;
+    lightboxSlideshowBtn.classList.toggle('is-playing', isSlideshowRunning);
+    lightboxSlideshowBtn.setAttribute('aria-pressed', isSlideshowRunning ? 'true' : 'false');
+    if (slideshowIconEl) slideshowIconEl.textContent = isSlideshowRunning ? '⏸' : '▶';
+    if (slideshowLabelEl) slideshowLabelEl.textContent = isSlideshowRunning ? 'Dừng chiếu' : 'Chiếu tự động';
+    if (lightboxProgressTrackEl) lightboxProgressTrackEl.hidden = !isSlideshowRunning;
+  }
+
+  function scheduleNextSlide() {
+    clearTimeout(slideshowTimer);
+    if (!isSlideshowRunning || lightboxEl.hidden) return;
+    restartSlideshowProgress();
+    slideshowTimer = setTimeout(function () {
+      if (!isSlideshowRunning || lightboxEl.hidden) return;
+      showLightboxPhoto(currentLightboxIndex + 1);
+      scheduleNextSlide();
+    }, SLIDESHOW_INTERVAL_MS);
+  }
+
+  function startSlideshow() {
+    if (filteredPhotos.length <= 1) return;
+    isSlideshowRunning = true;
+    updateSlideshowUI();
+    scheduleNextSlide();
+    showToast('Đang chiếu ảnh tự động (4 giây mỗi ảnh).');
+  }
+
+  function stopSlideshow(notify) {
+    const wasRunning = isSlideshowRunning;
+    isSlideshowRunning = false;
+    clearTimeout(slideshowTimer);
+    slideshowTimer = null;
+    if (lightboxProgressBarEl) lightboxProgressBarEl.classList.remove('is-animating');
+    updateSlideshowUI();
+    if (notify && wasRunning) {
+      showToast('Đã tạm dừng chiếu ảnh tự động.');
     }
   }
 
@@ -670,14 +887,25 @@
 
   function initLightbox() {
     if (lightboxCloseBtn) lightboxCloseBtn.addEventListener('click', closeLightbox);
+    if (lightboxSlideshowBtn) {
+      lightboxSlideshowBtn.addEventListener('click', function () {
+        if (isSlideshowRunning) {
+          stopSlideshow(true);
+        } else {
+          startSlideshow();
+        }
+      });
+    }
     if (lightboxPrevBtn) {
       lightboxPrevBtn.addEventListener('click', function () {
         showLightboxPhoto(currentLightboxIndex - 1);
+        if (isSlideshowRunning) scheduleNextSlide();
       });
     }
     if (lightboxNextBtn) {
       lightboxNextBtn.addEventListener('click', function () {
         showLightboxPhoto(currentLightboxIndex + 1);
+        if (isSlideshowRunning) scheduleNextSlide();
       });
     }
 

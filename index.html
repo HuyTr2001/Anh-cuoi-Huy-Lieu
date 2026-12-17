@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261217212121">
 </head>
 <body id="dau-trang">
   <!-- Thanh menu cố định trên cùng -->
@@ -42,6 +42,11 @@
   <main>
     <!-- Trang bìa đầu trang -->
     <section class="hero-section" aria-labelledby="tieu-de-chinh">
+      <!-- Hiệu ứng ánh nhũ vàng đồng rơi thật nhẹ ở nền trang bìa -->
+      <div class="hero-petals" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
       <div class="container hero-grid">
         <div class="hero-photo-frame">
           <div class="hero-photo-mat">
@@ -121,7 +126,14 @@
 
     <!-- Khu vực Album ảnh tách biệt 3 buổi lễ -->
     <section class="album-section" id="khu-vuc-album" aria-labelledby="tieu-de-album">
-      <div class="container">
+      <!-- Hiệu ứng nền gợn nước ánh vàng hồng cực mềm mại -->
+      <div class="album-water-bg" aria-hidden="true">
+        <span class="water-orb water-orb-1"></span>
+        <span class="water-orb water-orb-2"></span>
+        <span class="water-ring water-ring-1"></span>
+        <span class="water-ring water-ring-2"></span>
+      </div>
+      <div class="container album-container">
         <div class="section-heading">
           <p class="section-kicker">LƯU GIỮ KHOẢNH KHẮC YÊU THƯƠNG</p>
           <h2 class="section-title" id="tieu-de-album">Chọn Buổi Lễ Để Xem Ảnh</h2>
@@ -196,7 +208,7 @@
     </div>
   </footer>
 
-  <!-- Nút Bật nhạc / Tắt nhạc nổi ở góc dưới màn hình -->
+  <!-- Nút đĩa nhạc cưới quay tròn tinh tế ở góc dưới màn hình -->
   <button
     type="button"
     class="music-toggle-btn"
@@ -204,14 +216,31 @@
     aria-pressed="false"
     aria-label="Bật hoặc tắt nhạc nền đám cưới"
   >
-    <span class="music-icon" id="music-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M9 18V5l12-2v13"></path>
-        <circle cx="6" cy="18" r="3"></circle>
-        <circle cx="18" cy="16" r="3"></circle>
+    <span class="music-notes-float" aria-hidden="true">
+      <span>♪</span>
+      <span>♫</span>
+      <span>♪</span>
+    </span>
+    <span class="vinyl-disc-wrap" id="music-icon" aria-hidden="true">
+      <svg class="vinyl-disc-svg" viewBox="0 0 48 48" width="38" height="38" fill="none">
+        <!-- Nền đĩa than nâu trầm -->
+        <circle cx="24" cy="24" r="22.5" fill="#2A221F" stroke="#C9A276" stroke-width="1.6"/>
+        <!-- Các vòng vân đĩa tinh tế -->
+        <circle cx="24" cy="24" r="18.5" stroke="rgba(255,244,230,0.16)" stroke-width="0.9"/>
+        <circle cx="24" cy="24" r="15" stroke="rgba(255,244,230,0.14)" stroke-width="0.9"/>
+        <circle cx="24" cy="24" r="11.5" stroke="rgba(255,244,230,0.16)" stroke-width="0.9"/>
+        <!-- Ánh phản chiếu sáng nhẹ trên mặt đĩa -->
+        <path d="M9 14 A18 18 0 0 1 20 6.5" stroke="rgba(255,250,242,0.38)" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M39 34 A18 18 0 0 1 28 41.5" stroke="rgba(255,250,242,0.28)" stroke-width="1.8" stroke-linecap="round"/>
+        <!-- Nhãn đỏ đô trung tâm viền vàng -->
+        <circle cx="24" cy="24" r="7.6" fill="#8B2635" stroke="#E5C193" stroke-width="1.2"/>
+        <!-- Trục giữa đĩa -->
+        <circle cx="24" cy="24" r="2.2" fill="#FAF7F2"/>
       </svg>
     </span>
-    <span class="music-label" id="music-label">Bật nhạc</span>
+    <span class="music-text-group">
+      <span class="music-label" id="music-label">Bật nhạc</span>
+    </span>
   </button>
 
   <!-- Thẻ âm thanh dùng khi có file .mp3 trong nhac-nen/ -->
@@ -232,10 +261,22 @@
         <span class="lightbox-category" id="lightbox-category"></span>
       </div>
 
-      <button type="button" class="lightbox-close-btn" id="lightbox-close" aria-label="Đóng cửa sổ xem ảnh">
-        <span aria-hidden="true">✕</span>
-        <span>Đóng (X)</span>
-      </button>
+      <div class="lightbox-top-actions">
+        <button type="button" class="lightbox-slideshow-btn" id="lightbox-slideshow" aria-pressed="false">
+          <span class="slideshow-icon" id="slideshow-icon" aria-hidden="true">▶</span>
+          <span id="slideshow-label">Chiếu tự động</span>
+        </button>
+
+        <button type="button" class="lightbox-close-btn" id="lightbox-close" aria-label="Đóng cửa sổ xem ảnh">
+          <span aria-hidden="true">✕</span>
+          <span>Đóng (X)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Thanh tiến trình mỏng ánh vàng khi bật Chiếu tự động -->
+    <div class="lightbox-progress-track" id="lightbox-progress-track" hidden aria-hidden="true">
+      <div class="lightbox-progress-bar" id="lightbox-progress-bar"></div>
     </div>
 
     <div class="lightbox-stage" id="lightbox-stage">
@@ -290,7 +331,7 @@
   <!-- Thông báo nhỏ thân thiện khi bấm tải ảnh hoặc bật nhạc -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="assets/photos.js"></script>
-  <script src="app.js"></script>
+  <script src="assets/photos.js?v=20261217212121"></script>
+  <script src="app.js?v=20261217212121"></script>
 </body>
 </html>
