@@ -1,31 +1,43 @@
 /* ==========================================================================
-   Kỷ Niệm Ảnh Cưới — Gia Huy & Dương Liễu (27/12/2026)
-   Mã điều khiển album, lọc ảnh, trình xem ảnh phóng to, tải ảnh gốc & nhạc nền
+   Kỷ Niệm Ảnh Cưới — Gia Huy & Dương Liễu (25/12 & 27/12/2026)
+   Điều khiển 3 buổi lễ tách biệt, lọc mục con, Lightbox, vuốt tay & nhạc nền
    ========================================================================== */
 
 (function () {
   'use strict';
 
   const data = window.WEDDING_DATA;
-  if (!data || !Array.isArray(data.photos)) {
+  if (!data || !Array.isArray(data.events) || !Array.isArray(data.photos)) {
     return;
   }
 
-  // Các phần tử giao diện
+  // Trang bìa
   const heroImageEl = document.getElementById('hero-image');
   const heroZoomBtn = document.getElementById('hero-zoom-btn');
   const groomNameEl = document.getElementById('groom-name');
   const brideNameEl = document.getElementById('bride-name');
   const monogramEl = document.getElementById('couple-monogram');
-  const weddingDateEl = document.getElementById('wedding-date');
+  const vuQuyDateEl = document.getElementById('vu-quy-date');
+  const tanHonDateEl = document.getElementById('tan-hon-date');
   const thankYouEl = document.getElementById('thankyou-text');
   const heroTotalCountEl = document.getElementById('hero-total-count');
 
+  // 3 buổi lễ & bộ lọc con
+  const eventTabsEl = document.getElementById('event-tabs');
+  const subfilterWrapperEl = document.getElementById('subfilter-wrapper');
   const filterBarEl = document.getElementById('filter-bar');
   const activeCatTitleEl = document.getElementById('active-category-title');
+  const activeCatDescEl = document.getElementById('active-category-desc');
   const activeCatCountEl = document.getElementById('active-category-count');
   const photoGridEl = document.getElementById('photo-grid');
   const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+
+  // Khung thông báo sự kiện sắp cập nhật
+  const emptyEventCardEl = document.getElementById('empty-event-card');
+  const emptyEventDateEl = document.getElementById('empty-event-date');
+  const emptyEventTitleEl = document.getElementById('empty-event-title');
+  const emptyEventTextEl = document.getElementById('empty-event-text');
+  const btnBackDamHoiEl = document.getElementById('btn-back-dam-hoi');
 
   const scrollTopBtn = document.getElementById('btn-scroll-top');
 
@@ -49,22 +61,36 @@
   const toastEl = document.getElementById('toast');
 
   // Trạng thái hiện tại
+  let activeEventId = data.events[0] ? data.events[0].id : 'dam-hoi';
   let activeCategory = 'all';
-  let filteredPhotos = data.photos.slice();
+  let filteredPhotos = [];
   let currentLightboxIndex = -1;
   let currentColumnCount = getDesiredColumnCount();
   let lastFocusedBeforeLightbox = null;
   let toastTimer = null;
 
+  function getEventById(evId) {
+    return data.events.find(function (e) {
+      return e.id === evId;
+    }) || data.events[0];
+  }
+
+  function getPhotosForEvent(evId) {
+    return data.photos.filter(function (p) {
+      return p.eventId === evId;
+    });
+  }
+
   /* ------------------------------------------------------------------------
-     1. KHỞI TẠO THÔNG TIN TRANG BÌA
+     1. KHỞI TẠO TRANG BÌA
      ------------------------------------------------------------------------ */
   function initHero() {
     if (data.couple) {
       if (groomNameEl) groomNameEl.textContent = data.couple.groom;
       if (brideNameEl) brideNameEl.textContent = data.couple.bride;
       if (monogramEl) monogramEl.textContent = data.couple.monogram;
-      if (weddingDateEl) weddingDateEl.textContent = data.couple.date;
+      if (vuQuyDateEl && data.couple.vuQuyDate) vuQuyDateEl.textContent = data.couple.vuQuyDate;
+      if (tanHonDateEl && data.couple.tanHonDate) tanHonDateEl.textContent = data.couple.tanHonDate;
       if (thankYouEl) thankYouEl.textContent = data.couple.thankYou;
     }
 
@@ -73,79 +99,113 @@
     }
 
     if (data.hero && heroImageEl) {
-      heroImageEl.src = data.hero.medium || data.hero.original;
-      if (data.hero.isPortrait) {
-        heroImageEl.classList.add('is-portrait');
-      } else {
-        heroImageEl.classList.remove('is-portrait');
-      }
+      heroImageEl.src = data.hero.full;
+      heroImageEl.classList.toggle('is-portrait', Boolean(data.hero.isPortrait));
     }
 
     function openHeroInLightbox() {
       if (!data.hero) return;
-      const idx = filteredPhotos.findIndex(function (p) {
+      const found = data.photos.find(function (p) {
         return p.id === data.hero.id;
       });
-      if (idx >= 0) {
-        openLightbox(idx);
-      } else {
-        activeCategory = 'all';
-        renderFilters();
-        applyFilter('all');
-        const allIdx = filteredPhotos.findIndex(function (p) {
-          return p.id === data.hero.id;
+      if (found) {
+        selectEvent(found.eventId, 'all');
+        const idx = filteredPhotos.findIndex(function (p) {
+          return p.id === found.id;
         });
-        openLightbox(allIdx >= 0 ? allIdx : 0);
+        openLightbox(idx >= 0 ? idx : 0);
+      } else if (filteredPhotos.length > 0) {
+        openLightbox(0);
       }
     }
 
-    if (heroImageEl) {
-      heroImageEl.addEventListener('click', openHeroInLightbox);
-    }
-    if (heroZoomBtn) {
-      heroZoomBtn.addEventListener('click', openHeroInLightbox);
-    }
+    if (heroImageEl) heroImageEl.addEventListener('click', openHeroInLightbox);
+    if (heroZoomBtn) heroZoomBtn.addEventListener('click', openHeroInLightbox);
   }
 
   /* ------------------------------------------------------------------------
-     2. BỘ LỌC 4 MỤC + "XEM TẤT CẢ" & THANH MENU CỐ ĐỊNH
+     2. 3 THẺ CHỌN BUỔI LỄ & BỘ LỌC CON BÊN TRONG
      ------------------------------------------------------------------------ */
-  function countByCategory(catId) {
-    if (catId === 'all') return data.photos.length;
-    return data.photos.filter(function (p) {
-      return p.category === catId;
-    }).length;
+  function renderEventTabs() {
+    if (!eventTabsEl) return;
+    eventTabsEl.innerHTML = '';
+
+    data.events.forEach(function (ev) {
+      const isActive = ev.id === activeEventId;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'event-tab-btn' + (isActive ? ' is-active' : '');
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      btn.dataset.eventId = ev.id;
+
+      const topRow = document.createElement('span');
+      topRow.className = 'event-tab-top';
+
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'event-tab-title';
+      titleSpan.textContent = ev.title;
+
+      const badgeSpan = document.createElement('span');
+      badgeSpan.className = 'event-tab-badge';
+      badgeSpan.textContent = ev.photoCount > 0 ? (ev.photoCount + ' ảnh') : 'Sắp cập nhật';
+
+      topRow.appendChild(titleSpan);
+      topRow.appendChild(badgeSpan);
+
+      const metaSpan = document.createElement('span');
+      metaSpan.className = 'event-tab-meta';
+      if (ev.dateLabel) {
+        metaSpan.textContent = 'Ngày ' + ev.dateLabel;
+      } else {
+        metaSpan.textContent = ev.photoCount > 0 ? 'Đã sẵn sàng xem & tải ảnh' : 'Đang cập nhật';
+      }
+
+      btn.appendChild(topRow);
+      btn.appendChild(metaSpan);
+
+      btn.addEventListener('click', function () {
+        selectEvent(ev.id, 'all');
+      });
+
+      eventTabsEl.appendChild(btn);
+    });
   }
 
-  function renderFilters() {
+  function renderSubFilters(ev, eventPhotos) {
     if (!filterBarEl) return;
     filterBarEl.innerHTML = '';
 
-    const items = [
-      { id: 'all', label: 'Xem tất cả' }
-    ].concat(data.categories || []);
+    const items = [{ id: 'all', label: 'Xem tất cả', count: eventPhotos.length }];
+    (ev.categories || []).forEach(function (cat) {
+      const cnt = eventPhotos.filter(function (p) {
+        return p.category === cat.id;
+      }).length;
+      if (cnt > 0) {
+        items.push({ id: cat.id, label: cat.label, count: cnt });
+      }
+    });
 
+    // Nếu chỉ có 1 mục con duy nhất thì vẫn hiện gọn gàng
     items.forEach(function (cat) {
-      const count = countByCategory(cat.id);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'filter-btn' + (activeCategory === cat.id ? ' is-active' : '');
       btn.setAttribute('role', 'tab');
       btn.setAttribute('aria-selected', activeCategory === cat.id ? 'true' : 'false');
-      btn.dataset.category = cat.id;
 
       const labelSpan = document.createElement('span');
       labelSpan.textContent = cat.label;
 
       const countSpan = document.createElement('span');
       countSpan.className = 'filter-btn-count';
-      countSpan.textContent = count + ' ảnh';
+      countSpan.textContent = cat.count + ' ảnh';
 
       btn.appendChild(labelSpan);
       btn.appendChild(countSpan);
 
       btn.addEventListener('click', function () {
-        applyFilter(cat.id);
+        selectEvent(activeEventId, cat.id);
       });
 
       filterBarEl.appendChild(btn);
@@ -154,35 +214,68 @@
 
   function updateNavHighlight(navKey) {
     navLinks.forEach(function (link) {
-      const match = link.dataset.nav === navKey;
-      link.classList.toggle('is-active', match);
+      link.classList.toggle('is-active', link.dataset.nav === navKey);
     });
   }
 
-  function applyFilter(catId) {
-    activeCategory = catId;
+  function selectEvent(evId, catId) {
+    activeEventId = evId;
+    activeCategory = catId || 'all';
 
-    if (catId === 'all') {
-      filteredPhotos = data.photos.slice();
-      if (activeCatTitleEl) activeCatTitleEl.textContent = 'Tất Cả Ảnh Cưới';
+    const ev = getEventById(activeEventId);
+    const eventPhotos = getPhotosForEvent(activeEventId);
+
+    renderEventTabs();
+    updateNavHighlight(activeEventId);
+
+    if (eventPhotos.length === 0) {
+      // Buổi lễ chưa có ảnh (Vu Quy 25/12 hoặc Tân Hôn 27/12)
+      filteredPhotos = [];
+      if (subfilterWrapperEl) subfilterWrapperEl.hidden = true;
+      if (photoGridEl) {
+        photoGridEl.hidden = true;
+        photoGridEl.innerHTML = '';
+      }
+      if (emptyEventCardEl) {
+        emptyEventCardEl.hidden = false;
+        if (emptyEventDateEl) {
+          emptyEventDateEl.textContent = ev.dateLabel ? ('Ngày ' + ev.dateLabel) : 'Sắp cập nhật';
+        }
+        if (emptyEventTitleEl) emptyEventTitleEl.textContent = ev.title;
+        if (emptyEventTextEl) emptyEventTextEl.textContent = ev.emptyNote;
+      }
+      return;
+    }
+
+    // Buổi lễ đã có ảnh
+    if (emptyEventCardEl) emptyEventCardEl.hidden = true;
+    if (subfilterWrapperEl) subfilterWrapperEl.hidden = false;
+    if (photoGridEl) photoGridEl.hidden = false;
+
+    if (activeCategory === 'all') {
+      filteredPhotos = eventPhotos;
+      if (activeCatTitleEl) {
+        activeCatTitleEl.textContent = ev.dateLabel ? (ev.title + ' (' + ev.dateLabel + ')') : ev.title;
+      }
+      if (activeCatDescEl) activeCatDescEl.textContent = ev.description || '';
     } else {
-      filteredPhotos = data.photos.filter(function (p) {
-        return p.category === catId;
+      filteredPhotos = eventPhotos.filter(function (p) {
+        return p.category === activeCategory;
       });
-      const foundCat = (data.categories || []).find(function (c) {
-        return c.id === catId;
+      const foundCat = (ev.categories || []).find(function (c) {
+        return c.id === activeCategory;
       });
       if (activeCatTitleEl) {
-        activeCatTitleEl.textContent = foundCat ? foundCat.label : 'Album Ảnh Cưới';
+        activeCatTitleEl.textContent = ev.title + ' — ' + (foundCat ? foundCat.label : '');
       }
+      if (activeCatDescEl) activeCatDescEl.textContent = '';
     }
 
     if (activeCatCountEl) {
       activeCatCountEl.textContent = 'Đang hiển thị ' + filteredPhotos.length + ' bức ảnh';
     }
 
-    renderFilters();
-    updateNavHighlight(catId === 'all' ? '' : catId);
+    renderSubFilters(ev, eventPhotos);
     renderPhotoGrid();
   }
 
@@ -190,20 +283,25 @@
     navLinks.forEach(function (link) {
       link.addEventListener('click', function (e) {
         const key = link.dataset.nav;
+        e.preventDefault();
         if (key === 'top') {
-          e.preventDefault();
           updateNavHighlight('top');
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
-        e.preventDefault();
-        applyFilter(key);
+        selectEvent(key, 'all');
         const albumEl = document.getElementById('khu-vuc-album');
         if (albumEl) {
           albumEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       });
     });
+
+    if (btnBackDamHoiEl) {
+      btnBackDamHoiEl.addEventListener('click', function () {
+        selectEvent('dam-hoi', 'all');
+      });
+    }
 
     if (scrollTopBtn) {
       scrollTopBtn.addEventListener('click', function () {
@@ -219,7 +317,18 @@
     const w = window.innerWidth;
     if (w >= 1120) return 4;
     if (w >= 768) return 3;
-    return 2; // Điện thoại luôn hiển thị lưới 2 cột rộng rãi
+    return 2;
+  }
+
+  function getShortCategoryLabel(evId, catId) {
+    const ev = getEventById(evId);
+    if (ev && Array.isArray(ev.categories)) {
+      const found = ev.categories.find(function (c) {
+        return c.id === catId;
+      });
+      if (found) return found.shortLabel || found.label;
+    }
+    return 'Ảnh cưới';
   }
 
   function renderPhotoGrid() {
@@ -240,7 +349,6 @@
     }
 
     filteredPhotos.forEach(function (photo, index) {
-      // Chọn cột thấp nhất để lưới luôn cân bằng đẹp mắt mà vẫn giữ thứ tự tự nhiên
       let targetCol = 0;
       for (let c = 1; c < colCount; c++) {
         if (colHeights[c] < colHeights[targetCol]) {
@@ -296,7 +404,7 @@
 
       const catLabel = document.createElement('span');
       catLabel.className = 'photo-card-cat';
-      catLabel.textContent = getShortCategoryLabel(photo.category);
+      catLabel.textContent = getShortCategoryLabel(photo.eventId, photo.category);
 
       const zoomHint = document.createElement('span');
       zoomHint.className = 'photo-card-zoom';
@@ -317,26 +425,19 @@
     });
   }
 
-  function getShortCategoryLabel(catId) {
-    const found = (data.categories || []).find(function (c) {
-      return c.id === catId;
-    });
-    return found ? (found.shortLabel || found.label) : 'Ảnh cưới';
-  }
-
   let resizeTimer = null;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       const nextCount = getDesiredColumnCount();
-      if (nextCount !== currentColumnCount) {
+      if (nextCount !== currentColumnCount && filteredPhotos.length > 0) {
         renderPhotoGrid();
       }
     }, 150);
   });
 
   /* ------------------------------------------------------------------------
-     4. TRÌNH XEM ẢNH PHÓNG TO (LIGHTBOX) + VUỐT TAY + TẢI ẢNH GỐC
+     4. TRÌNH XEM ẢNH PHÓNG TO (LIGHTBOX) + VUỐT TAY + TẢI ẢNH VỀ MÁY
      ------------------------------------------------------------------------ */
   function openLightbox(index) {
     if (!filteredPhotos.length) return;
@@ -370,24 +471,22 @@
       lightboxCounterEl.textContent = 'Ảnh ' + (currentLightboxIndex + 1) + ' / ' + filteredPhotos.length;
     }
     if (lightboxCategoryEl) {
-      lightboxCategoryEl.textContent = photo.categoryName;
+      lightboxCategoryEl.textContent = photo.eventTitle + ' • ' + photo.categoryName;
     }
     if (lightboxCaptionEl) {
-      const sizeText = photo.sizeMB ? ' (Ảnh gốc rõ nét ' + photo.sizeMB + ' MB)' : '';
+      const sizeText = photo.sizeMB ? ' (Ảnh sắc nét ' + photo.sizeMB + ' MB)' : '';
       lightboxCaptionEl.textContent = photo.caption + sizeText;
     }
 
-    // Nút tải ảnh gốc về máy
     if (lightboxDownloadLink) {
-      lightboxDownloadLink.href = photo.original;
+      lightboxDownloadLink.href = photo.full;
       lightboxDownloadLink.setAttribute('download', photo.downloadName || (photo.id + '.jpg'));
     }
 
-    // Tải ảnh độ phân giải cao (medium) mượt mà
     lightboxImgEl.classList.add('is-switching');
     if (lightboxLoadingEl) lightboxLoadingEl.hidden = false;
 
-    const targetSrc = photo.medium || photo.original;
+    const targetSrc = photo.full;
     const loader = new Image();
     loader.onload = function () {
       if (currentLightboxIndex < 0) return;
@@ -405,7 +504,6 @@
     };
     loader.src = targetSrc;
 
-    // Tải trước ảnh kế tiếp và ảnh trước để bấm chuyển không bị chờ
     preloadAdjacent(currentLightboxIndex);
   }
 
@@ -414,17 +512,15 @@
     const nextPhoto = filteredPhotos[(index + 1) % filteredPhotos.length];
     const prevPhoto = filteredPhotos[(index - 1 + filteredPhotos.length) % filteredPhotos.length];
     [nextPhoto, prevPhoto].forEach(function (p) {
-      if (p && p.medium) {
+      if (p && p.full) {
         const img = new Image();
-        img.src = p.medium;
+        img.src = p.full;
       }
     });
   }
 
   function initLightbox() {
-    if (lightboxCloseBtn) {
-      lightboxCloseBtn.addEventListener('click', closeLightbox);
-    }
+    if (lightboxCloseBtn) lightboxCloseBtn.addEventListener('click', closeLightbox);
     if (lightboxPrevBtn) {
       lightboxPrevBtn.addEventListener('click', function () {
         showLightboxPhoto(currentLightboxIndex - 1);
@@ -438,20 +534,16 @@
 
     if (lightboxDownloadLink) {
       lightboxDownloadLink.addEventListener('click', function () {
-        showToast('Đang tải ảnh gốc rõ nét về máy của bạn...');
+        showToast('Đang tải ảnh sắc nét về máy của bạn...');
       });
     }
 
-    // Bấm vào vùng trống xung quanh ảnh để đóng
     if (lightboxStageEl) {
       lightboxStageEl.addEventListener('click', function (e) {
-        if (e.target === lightboxStageEl) {
-          closeLightbox();
-        }
+        if (e.target === lightboxStageEl) closeLightbox();
       });
     }
 
-    // Hỗ trợ bàn phím trên máy tính
     document.addEventListener('keydown', function (e) {
       if (lightboxEl.hidden) return;
       if (e.key === 'Escape') {
@@ -463,7 +555,6 @@
       }
     });
 
-    // Hỗ trợ vuốt tay trái/phải trên điện thoại
     let touchStartX = 0;
     let touchStartY = 0;
     let isSwiping = false;
@@ -494,23 +585,22 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. NHẠC NỀN NHẸ NHÀNG (DÙNG FILE .MP3 HOẶC GIAI ĐIỆU PIANO ẤM ÁP DỰ PHÒNG)
+     5. NHẠC NỀN NHẸ NHÀNG
      ------------------------------------------------------------------------ */
   let isMusicPlaying = false;
   let audioCtx = null;
   let melodyTimer = null;
   let melodyStep = 0;
 
-  // Vòng hợp âm piano cưới nhẹ nhàng (C trưởng - Canon dịu êm) khi chưa thêm file .mp3
   const gentleNotes = [
-    261.63, 329.63, 392.00, 523.25, // C
-    196.00, 293.66, 392.00, 493.88, // G
-    220.00, 329.63, 440.00, 523.25, // Am
-    164.81, 246.94, 329.63, 493.88, // Em
-    174.61, 261.63, 349.23, 440.00, // F
-    130.81, 261.63, 329.63, 392.00, // C
-    174.61, 261.63, 349.23, 440.00, // F
-    196.00, 293.66, 392.00, 493.88  // G
+    261.63, 329.63, 392.00, 523.25,
+    196.00, 293.66, 392.00, 493.88,
+    220.00, 329.63, 440.00, 523.25,
+    164.81, 246.94, 329.63, 493.88,
+    174.61, 261.63, 349.23, 440.00,
+    130.81, 261.63, 329.63, 392.00,
+    174.61, 261.63, 349.23, 440.00,
+    196.00, 293.66, 392.00, 493.88
   ];
 
   function playGentlePianoNote(freq) {
@@ -548,12 +638,8 @@
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return false;
 
-    if (!audioCtx) {
-      audioCtx = new AudioContextClass();
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
+    if (!audioCtx) audioCtx = new AudioContextClass();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
 
     isMusicPlaying = true;
     playGentlePianoNote(gentleNotes[melodyStep % gentleNotes.length]);
@@ -587,7 +673,7 @@
     const hasMp3 = Boolean(data.music && data.music.src);
     if (hasMp3 && bgAudioEl) {
       bgAudioEl.src = data.music.src;
-      bgAudioEl.volume = 0.35; // Âm lượng nhẹ nhàng, không quá lớn
+      bgAudioEl.volume = 0.35;
     }
 
     musicToggleBtn.addEventListener('click', function () {
@@ -643,11 +729,11 @@
   }
 
   /* ------------------------------------------------------------------------
-     CHẠY KHỞI TẠO TOÀN BỘ TRANG
+     KHỞI TẠO
      ------------------------------------------------------------------------ */
   initHero();
   initNavigation();
-  applyFilter('all');
+  selectEvent(activeEventId, 'all');
   initLightbox();
   initMusic();
 })();
