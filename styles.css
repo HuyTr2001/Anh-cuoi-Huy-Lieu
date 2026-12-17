@@ -724,51 +724,100 @@ a:focus-visible {
 }
 
 /* ==========================================================================
-   LƯỚI ẢNH 2 CỘT (ĐIỆN THOẠI) & 3-4 CỘT (MÁY TÍNH) — KHÔNG CẮT MẶT NGƯỜI
+   LƯỚI ẢNH PHONG CÁCH ALBUM CƯỚI CAO CẤP (THẲNG HÀNG, SẠCH ĐẸP, KHÔNG CẮT MẶT)
    ========================================================================== */
 
 .photo-grid {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  flex-direction: column;
+  gap: 44px;
 }
 
 .photo-grid[hidden] {
   display: none;
 }
 
-.photo-column {
-  flex: 1 1 0;
-  min-width: 0;
+.gallery-chapter {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.chapter-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.chapter-heading-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.chapter-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: 0.01em;
+}
+
+.chapter-count {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent-gold-dark);
+}
+
+.chapter-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(166, 124, 82, 0.5), rgba(166, 124, 82, 0.08));
+}
+
+.justified-gallery {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
+.justified-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+}
+
 .photo-card {
   position: relative;
   margin: 0;
-  border-radius: var(--radius-md);
+  flex-shrink: 0;
+  border-radius: 10px;
   overflow: hidden;
-  background-color: var(--bg-card);
-  border: 1.5px solid var(--border-warm);
-  box-shadow: var(--shadow-card);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  background-color: var(--bg-soft);
+  border: 1px solid rgba(166, 124, 82, 0.24);
+  box-shadow: 0 3px 14px rgba(44, 38, 35, 0.06);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
 .photo-card:hover {
   transform: translateY(-2px);
   border-color: var(--accent-gold);
-  box-shadow: 0 10px 26px rgba(44, 38, 35, 0.12);
+  box-shadow: 0 12px 30px rgba(44, 38, 35, 0.14);
+  z-index: 2;
 }
 
 .photo-card-btn {
+  position: relative;
   display: block;
   width: 100%;
+  height: 100%;
   padding: 0;
   border: 0;
   background: transparent;
-  text-align: left;
   cursor: pointer;
   color: inherit;
 }
@@ -776,6 +825,7 @@ a:focus-visible {
 .photo-img-wrap {
   position: relative;
   width: 100%;
+  height: 100%;
   background: linear-gradient(110deg, #EFE7DB 25%, #F7F1E7 50%, #EFE7DB 75%);
   background-size: 200% 100%;
   overflow: hidden;
@@ -792,10 +842,11 @@ a:focus-visible {
 
 .photo-thumb {
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
   display: block;
   opacity: 0;
-  transition: opacity 0.3s ease, transform 0.35s ease;
+  transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .photo-thumb.is-loaded {
@@ -803,34 +854,70 @@ a:focus-visible {
 }
 
 .photo-card:hover .photo-thumb.is-loaded {
-  transform: scale(1.02);
+  transform: scale(1.03);
 }
 
-.photo-card-footer {
-  padding: 8px 10px;
-  background-color: var(--bg-card);
-  border-top: 1px solid rgba(229, 217, 200, 0.7);
+/* Lớp phủ siêu nhẹ chỉ hiện khi di chuột trên máy tính — bình thường ảnh sạch 100% */
+.photo-hover-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 58%, rgba(28, 22, 19, 0.56) 100%);
+  opacity: 0;
   display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 12px;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.photo-card:hover .photo-hover-veil,
+.photo-card-btn:focus-visible .photo-hover-veil {
+  opacity: 1;
+}
+
+.photo-hover-pill {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-}
-
-.photo-card-cat {
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.photo-card-zoom {
-  display: none;
-  flex-shrink: 0;
-  font-size: 0.84rem;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background-color: rgba(255, 253, 249, 0.94);
+  color: var(--text-main);
+  font-size: 0.82rem;
   font-weight: 700;
-  color: var(--accent-red);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+/* Mobile 2 cột gọn gàng, sạch sẽ, không cắt mặt */
+.mobile-clean-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mobile-clean-grid .photo-card {
+  width: 100%;
+  border-radius: 9px;
+}
+
+.mobile-clean-grid .photo-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.mobile-clean-grid .photo-card.is-landscape .photo-img-wrap {
+  aspect-ratio: 3 / 2;
+}
+
+.mobile-clean-grid .photo-card.is-portrait .photo-img-wrap {
+  aspect-ratio: 3 / 4;
+}
+
+.mobile-clean-grid .photo-hover-veil {
+  display: none;
 }
 
 /* ==========================================================================
@@ -1227,21 +1314,12 @@ body.lightbox-open .music-toggle-btn {
     padding: 10px 18px;
   }
 
-  .photo-grid {
-    gap: 16px;
+  .justified-gallery {
+    gap: 14px;
   }
 
-  .photo-column {
-    gap: 16px;
-  }
-
-  .photo-card-footer {
-    justify-content: space-between;
-    padding: 10px 14px;
-  }
-
-  .photo-card-zoom {
-    display: inline;
+  .justified-row {
+    gap: 14px;
   }
 
   .lightbox-controls {

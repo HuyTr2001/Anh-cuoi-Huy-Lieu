@@ -65,7 +65,7 @@
   let activeCategory = 'all';
   let filteredPhotos = [];
   let currentLightboxIndex = -1;
-  let currentColumnCount = getDesiredColumnCount();
+  let lastRenderedWidth = 0;
   let lastFocusedBeforeLightbox = null;
   let toastTimer = null;
 
@@ -311,126 +311,275 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. LƯỚI ẢNH 2 CỘT (ĐIỆN THOẠI) & 3-4 CỘT (MÁY TÍNH) KHÔNG CẮT MẶT
+     3. LƯỚI ẢNH PHONG CÁCH ALBUM CƯỚI CAO CẤP (THẲNG HÀNG, TÁCH CHƯƠNG, KHÔNG CẮT MẶT)
      ------------------------------------------------------------------------ */
-  function getDesiredColumnCount() {
-    const w = window.innerWidth;
-    if (w >= 1120) return 4;
-    if (w >= 768) return 3;
-    return 2;
+  function getPhotoRatio(photo) {
+    if (photo.width && photo.height) {
+      return photo.width / photo.height;
+    }
+    return 1.5;
   }
 
-  function getShortCategoryLabel(evId, catId) {
-    const ev = getEventById(evId);
-    if (ev && Array.isArray(ev.categories)) {
-      const found = ev.categories.find(function (c) {
-        return c.id === catId;
-      });
-      if (found) return found.shortLabel || found.label;
+  function buildJustifiedRows(photos, containerWidth, targetHeight, gap, isMobile) {
+    const rows = [];
+    if (!photos.length) return rows;
+
+    if (isMobile) {
+      // Trên điện thoại: xếp 2 ảnh / hàng thẳng tắp theo đúng tỉ lệ gốc
+      for (let i = 0; i < photos.length; i += 2) {
+        const pair = photos.slice(i, i + 2);
+        if (pair.length === 2) {
+          const sumRatio = getPhotoRatio(pair[0]) + getPhotoRatio(pair[1]);
+          const rowH = (containerWidth - gap) / sumRatio;
+          rows.push({
+            items: pair,
+            height: rowH,
+            justified: true
+          });
+        } else {
+          // 1 ảnh lẻ cuối chương: hiển thị cân đối, không kéo giãn quá khổ
+          const r = getPhotoRatio(pair[0]);
+          const maxW = pair[0].isPortrait ? Math.min(containerWidth * 0.68, 260) : containerWidth;
+          rows.push({
+            items: pair,
+            height: maxW / r,
+            justified: false
+          });
+        }
+      }
+      return rows;
     }
-    return 'Ảnh cưới';
+
+    // Máy tính bảng & máy tính: thuật toán hàng ngang thẳng tắp kiểu Pixieset / Google Photos
+    let currentRow = [];
+    let currentRatioSum = 0;
+
+    photos.forEach(function (photo) {
+      const r = getPhotoRatio(photo);
+      currentRow.push(photo);
+      currentRatioSum += r;
+
+      const availableW = containerWidth - gap * (currentRow.length - 1);
+      const rowHeight = availableW / currentRatioSum;
+
+      // Khi hàng đã đủ đẹp (chiều cao thực tế gần hoặc nhỏ hơn targetHeight)
+      if (rowHeight <= targetHeight) {
+        rows.push({
+          items: currentRow,
+          height: rowHeight,
+          justified: true
+        });
+        currentRow = [];
+        currentRatioSum = 0;
+      }
+    });
+
+    // Hàng cuối cùng của chương
+    if (currentRow.length > 0) {
+      const availableW = containerWidth - gap * (currentRow.length - 1);
+      const naturalWidthAtTarget = currentRatioSum * targetHeight;
+      const shouldJustifyLast = naturalWidthAtTarget >= availableW * 0.68;
+      const finalHeight = shouldJustifyLast
+        ? (availableW / currentRatioSum)
+        : Math.min(targetHeight, availableW / currentRatioSum);
+
+      rows.push({
+        items: currentRow,
+        height: finalHeight,
+        justified: shouldJustifyLast
+      });
+    }
+
+    return rows;
+  }
+
+  function createPhotoCardElement(photo, lightboxIdx, widthPx, heightPx, isEager) {
+    const card = document.createElement('article');
+    card.className = 'photo-card';
+    card.setAttribute('role', 'listitem');
+    card.style.width = widthPx.toFixed(2) + 'px';
+    card.style.height = heightPx.toFixed(2) + 'px';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'photo-card-btn';
+    btn.setAttribute('aria-label', 'Xem phóng to ' + photo.caption);
+
+    const imgWrap = document.createElement('div');
+    imgWrap.className = 'photo-img-wrap is-loading';
+
+    const img = document.createElement('img');
+    img.className = 'photo-thumb';
+    img.src = photo.thumb;
+    img.alt = photo.caption;
+    img.loading = isEager ? 'eager' : 'lazy';
+    img.decoding = 'async';
+    if (photo.width && photo.height) {
+      img.width = photo.width;
+      img.height = photo.height;
+    }
+
+    function markLoaded() {
+      img.classList.add('is-loaded');
+      imgWrap.classList.remove('is-loading');
+    }
+
+    if (img.complete && img.naturalWidth > 0) {
+      markLoaded();
+    } else {
+      img.addEventListener('load', markLoaded, { once: true });
+      img.addEventListener('error', markLoaded, { once: true });
+    }
+
+    imgWrap.appendChild(img);
+
+    const veil = document.createElement('div');
+    veil.className = 'photo-hover-veil';
+    veil.setAttribute('aria-hidden', 'true');
+
+    const pill = document.createElement('span');
+    pill.className = 'photo-hover-pill';
+    pill.textContent = 'Xem phóng to';
+    veil.appendChild(pill);
+
+    btn.appendChild(imgWrap);
+    btn.appendChild(veil);
+
+    btn.addEventListener('click', function () {
+      openLightbox(lightboxIdx);
+    });
+
+    card.appendChild(btn);
+    return card;
   }
 
   function renderPhotoGrid() {
     if (!photoGridEl) return;
     photoGridEl.innerHTML = '';
+    if (!filteredPhotos.length) return;
 
-    const colCount = getDesiredColumnCount();
-    currentColumnCount = colCount;
+    const containerWidth = Math.max(260, Math.floor(photoGridEl.getBoundingClientRect().width || (window.innerWidth - 32)));
+    lastRenderedWidth = containerWidth;
 
-    const columns = [];
-    const colHeights = [];
-    for (let i = 0; i < colCount; i++) {
-      const colEl = document.createElement('div');
-      colEl.className = 'photo-column';
-      photoGridEl.appendChild(colEl);
-      columns.push(colEl);
-      colHeights.push(0);
+    const isMobile = window.innerWidth < 640;
+    const isTablet = window.innerWidth >= 640 && window.innerWidth < 1024;
+    const gap = isMobile ? 10 : 14;
+    const targetHeight = isMobile ? 175 : (isTablet ? 250 : 295);
+
+    const ev = getEventById(activeEventId);
+    const chapters = [];
+
+    if (activeCategory === 'all' && ev && Array.isArray(ev.categories)) {
+      ev.categories.forEach(function (cat) {
+        const catPhotos = filteredPhotos.filter(function (p) {
+          return p.category === cat.id;
+        });
+        if (catPhotos.length > 0) {
+          chapters.push({
+            id: cat.id,
+            title: cat.label,
+            photos: catPhotos,
+            showHeader: true
+          });
+        }
+      });
+    } else {
+      chapters.push({
+        id: activeCategory,
+        title: '',
+        photos: filteredPhotos.slice(),
+        showHeader: false
+      });
     }
 
-    filteredPhotos.forEach(function (photo, index) {
-      let targetCol = 0;
-      for (let c = 1; c < colCount; c++) {
-        if (colHeights[c] < colHeights[targetCol]) {
-          targetCol = c;
-        }
+    // Sắp xếp nhẹ trong mỗi chương: gom ảnh ngang đi với ảnh ngang, ảnh dọc đi với ảnh dọc
+    // giúp các hàng trông thật cân đối, sang trọng và không bị so le trên cả điện thoại lẫn máy tính
+    const orderedForLightbox = [];
+    let globalIndex = 0;
+
+    chapters.forEach(function (chap) {
+      const landscapes = chap.photos.filter(function (p) { return !p.isPortrait; });
+      const portraits = chap.photos.filter(function (p) { return p.isPortrait; });
+      const sortedPhotos = landscapes.concat(portraits);
+
+      const chapterEl = document.createElement('div');
+      chapterEl.className = 'gallery-chapter';
+
+      if (chap.showHeader) {
+        const headerEl = document.createElement('div');
+        headerEl.className = 'chapter-header';
+
+        const headingWrap = document.createElement('div');
+        headingWrap.className = 'chapter-heading-wrap';
+
+        const h4 = document.createElement('h4');
+        h4.className = 'chapter-title';
+        h4.textContent = chap.title;
+
+        const cnt = document.createElement('span');
+        cnt.className = 'chapter-count';
+        cnt.textContent = '(' + sortedPhotos.length + ' ảnh)';
+
+        headingWrap.appendChild(h4);
+        headingWrap.appendChild(cnt);
+
+        const rule = document.createElement('span');
+        rule.className = 'chapter-rule';
+        rule.setAttribute('aria-hidden', 'true');
+
+        headerEl.appendChild(headingWrap);
+        headerEl.appendChild(rule);
+        chapterEl.appendChild(headerEl);
       }
 
-      const ratio = (photo.height && photo.width) ? (photo.height / photo.width) : 0.75;
-      colHeights[targetCol] += ratio + 0.18;
+      const galleryEl = document.createElement('div');
+      galleryEl.className = 'justified-gallery';
 
-      const card = document.createElement('article');
-      card.className = 'photo-card';
-      card.setAttribute('role', 'listitem');
+      const rows = buildJustifiedRows(sortedPhotos, containerWidth, targetHeight, gap, isMobile);
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'photo-card-btn';
-      btn.setAttribute('aria-label', 'Xem phóng to ' + photo.caption);
+      rows.forEach(function (row) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'justified-row';
 
-      const imgWrap = document.createElement('div');
-      imgWrap.className = 'photo-img-wrap is-loading';
-      if (photo.width && photo.height) {
-        imgWrap.style.aspectRatio = photo.width + ' / ' + photo.height;
-      }
+        let usedWidth = 0;
+        const totalGaps = gap * (row.items.length - 1);
 
-      const img = document.createElement('img');
-      img.className = 'photo-thumb';
-      img.src = photo.thumb;
-      img.alt = photo.caption;
-      img.loading = index < 6 ? 'eager' : 'lazy';
-      img.decoding = 'async';
-      if (photo.width && photo.height) {
-        img.width = photo.width;
-        img.height = photo.height;
-      }
+        row.items.forEach(function (photo, idxInRow) {
+          const lbIndex = globalIndex;
+          orderedForLightbox.push(photo);
+          globalIndex++;
 
-      function markLoaded() {
-        img.classList.add('is-loaded');
-        imgWrap.classList.remove('is-loading');
-      }
+          let itemW = row.height * getPhotoRatio(photo);
+          // Khớp chính xác pixel cuối hàng để mép phải thẳng tắp tuyệt đối
+          if (row.justified && idxInRow === row.items.length - 1) {
+            itemW = Math.max(40, containerWidth - totalGaps - usedWidth);
+          } else {
+            itemW = Math.round(itemW * 100) / 100;
+            usedWidth += itemW;
+          }
 
-      if (img.complete && img.naturalWidth > 0) {
-        markLoaded();
-      } else {
-        img.addEventListener('load', markLoaded, { once: true });
-        img.addEventListener('error', markLoaded, { once: true });
-      }
+          const cardEl = createPhotoCardElement(photo, lbIndex, itemW, row.height, lbIndex < 6);
+          rowEl.appendChild(cardEl);
+        });
 
-      imgWrap.appendChild(img);
-
-      const footer = document.createElement('div');
-      footer.className = 'photo-card-footer';
-
-      const catLabel = document.createElement('span');
-      catLabel.className = 'photo-card-cat';
-      catLabel.textContent = getShortCategoryLabel(photo.eventId, photo.category);
-
-      const zoomHint = document.createElement('span');
-      zoomHint.className = 'photo-card-zoom';
-      zoomHint.textContent = 'Xem lớn';
-
-      footer.appendChild(catLabel);
-      footer.appendChild(zoomHint);
-
-      btn.appendChild(imgWrap);
-      btn.appendChild(footer);
-
-      btn.addEventListener('click', function () {
-        openLightbox(index);
+        galleryEl.appendChild(rowEl);
       });
 
-      card.appendChild(btn);
-      columns[targetCol].appendChild(card);
+      chapterEl.appendChild(galleryEl);
+      photoGridEl.appendChild(chapterEl);
     });
+
+    // Đồng bộ thứ tự trình xem ảnh phóng to theo đúng thứ tự hiển thị
+    filteredPhotos = orderedForLightbox;
   }
 
   let resizeTimer = null;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
-      const nextCount = getDesiredColumnCount();
-      if (nextCount !== currentColumnCount && filteredPhotos.length > 0) {
+      if (!photoGridEl || photoGridEl.hidden || !filteredPhotos.length) return;
+      const newWidth = Math.floor(photoGridEl.getBoundingClientRect().width || 0);
+      if (Math.abs(newWidth - lastRenderedWidth) > 10) {
         renderPhotoGrid();
       }
     }, 150);
