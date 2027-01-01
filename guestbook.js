@@ -97,6 +97,8 @@ window.GUESTBOOK_CONFIG = window.GUESTBOOK_CONFIG || {
      ------------------------------------------------------------------------ */
   const sectionEl = document.getElementById('so-luu-but');
   const albumSectionEl = document.getElementById('khu-vuc-album');
+  const heroWishBtnEl = document.getElementById('hero-wish-btn');
+  const heroSectionEl = document.querySelector('.hero-section');
   const formEl = document.getElementById('guestbook-form');
   const nameInputEl = document.getElementById('wish-name');
   const relationSelectEl = document.getElementById('wish-relation');
@@ -798,11 +800,37 @@ window.GUESTBOOK_CONFIG = window.GUESTBOOK_CONFIG || {
     return document.body.classList.contains('lightbox-open');
   }
 
+  function isHeroAreaVisible() {
+    const viewH = window.innerHeight || document.documentElement.clientHeight || 800;
+    if (heroWishBtnEl) {
+      const btnRect = heroWishBtnEl.getBoundingClientRect();
+      // Ẩn lời nhắc chừng nào nút "Gửi Lời Chúc" trên trang bìa còn trong (hoặc sát) khung nhìn
+      if (btnRect.bottom > -40 && btnRect.top < viewH) {
+        return true;
+      }
+    }
+    if (heroSectionEl) {
+      const heroRect = heroSectionEl.getBoundingClientRect();
+      if (heroRect.bottom > 80) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function isPastAlbumHeader() {
+    if (!albumSectionEl) {
+      return (window.scrollY || window.pageYOffset || 0) > 600;
+    }
+    const albumRect = albumSectionEl.getBoundingClientRect();
+    return albumRect.top <= -220;
+  }
+
   function isGuestbookInView() {
     if (!sectionEl) return false;
     const rect = sectionEl.getBoundingClientRect();
     const viewH = window.innerHeight || document.documentElement.clientHeight || 800;
-    return rect.top < viewH * 0.88 && rect.bottom > 80;
+    return rect.top < viewH * 0.9 && rect.bottom > 60;
   }
 
   function hideNudgePermanently() {
@@ -823,7 +851,14 @@ window.GUESTBOOK_CONFIG = window.GUESTBOOK_CONFIG || {
       return;
     }
 
-    if (isLightboxOpen() || isGuestbookInView()) {
+    // Luôn ẩn khi đang mở Lightbox, khi nút chúc trên trang bìa còn hiển thị,
+    // khi chưa cuộn qua đầu khu album, hoặc khi Sổ Lưu Bút đã vào khung nhìn
+    if (
+      isLightboxOpen() ||
+      isHeroAreaVisible() ||
+      !isPastAlbumHeader() ||
+      isGuestbookInView()
+    ) {
       nudgeEl.hidden = true;
       return;
     }
@@ -842,13 +877,16 @@ window.GUESTBOOK_CONFIG = window.GUESTBOOK_CONFIG || {
     const maxScroll = Math.max(1, docH - viewH);
     const scrollRatio = scrollY / maxScroll;
 
-    let pastAlbumThreshold = false;
+    let deepInAlbum = false;
     if (albumSectionEl) {
-      const albumTop = albumSectionEl.offsetTop;
-      pastAlbumThreshold = scrollY + viewH * 0.5 >= albumTop + 260;
+      const albumRect = albumSectionEl.getBoundingClientRect();
+      const scrolledIntoAlbum = -albumRect.top;
+      const albumSpan = Math.max(1, albumRect.height - viewH * 0.5);
+      const albumRatio = scrolledIntoAlbum / albumSpan;
+      deepInAlbum = scrolledIntoAlbum >= 360 && albumRatio >= 0.35;
     }
 
-    if (scrollRatio >= 0.45 || pastAlbumThreshold) {
+    if (scrollRatio >= 0.42 || deepInAlbum) {
       nudgeActivated = true;
       nudgeEl.hidden = false;
     }
