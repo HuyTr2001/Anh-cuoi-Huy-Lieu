@@ -13,7 +13,7 @@
    Ví dụ: endpoint: 'https://script.google.com/macros/s/AKfycb.../exec'
    -------------------------------------------------------------------------- */
 window.GUESTBOOK_CONFIG = window.GUESTBOOK_CONFIG || {
-  endpoint: ''
+  endpoint: 'https://script.google.com/macros/s/AKfycbzH-zcpnEQrcCR4m_EZkAO8hIG5q_fgCTcxDMJ_TgxCKMXDjmVhsJYw2Ufvki8cXNrUpw/exec'
 };
 
 (function () {
@@ -607,11 +607,8 @@ window.GUESTBOOK_CONFIG = window.GUESTBOOK_CONFIG || {
         syncMode = 'remote-ok';
 
         if (remoteList.length > 0) {
-          // Ghép lời chúc trực tuyến lên đầu; nếu chưa nhiều thì giữ lời chúc mở đầu bên dưới cho ấm cúng
-          const starters = STARTER_WISHES.map(function (item, i) {
-            return normalizeWish(item, i);
-          });
-          wishes = remoteList.concat(starters);
+          // Hiển thị trực tiếp danh sách từ Google Trang Tính (tránh lặp các lời chúc mở đầu đã có sẵn trong bảng)
+          wishes = remoteList;
         } else {
           wishes = buildMergedLocalWishes();
         }
