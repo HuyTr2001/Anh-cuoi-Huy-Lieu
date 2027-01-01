@@ -173,7 +173,7 @@
 
   // Tự động gắn hiệu ứng giọt nước mềm cho các nút tương tác toàn trang
   document.addEventListener('pointerdown', function (e) {
-    const target = e.target.closest('.event-tab-btn, .filter-btn, .nav-link, .btn-load-more, .btn-primary-large, .btn-secondary-large, .btn-scroll-top');
+    const target = e.target.closest('.event-tab-btn, .filter-btn, .nav-link, .btn-load-more, .btn-primary-large, .btn-hero-wish, .btn-secondary-large, .btn-scroll-top, .wish-chip, #wish-submit-btn, #nudge-open-btn, #wishes-load-more-btn, .wish-heart-btn');
     if (target) {
       spawnWaterRipple(target, e);
     }
@@ -376,6 +376,14 @@
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
+        if (key === 'wishes') {
+          updateNavHighlight('wishes');
+          const wishesEl = document.getElementById('so-luu-but');
+          if (wishesEl) {
+            wishesEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          return;
+        }
         selectEvent(key, 'all');
         const albumEl = document.getElementById('khu-vuc-album');
         if (albumEl) {
@@ -383,6 +391,18 @@
         }
       });
     });
+
+    const heroWishBtn = document.getElementById('hero-wish-btn');
+    if (heroWishBtn) {
+      heroWishBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        updateNavHighlight('wishes');
+        const wishesEl = document.getElementById('so-luu-but');
+        if (wishesEl) {
+          wishesEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
 
     if (btnBackDamHoiEl) {
       btnBackDamHoiEl.addEventListener('click', function () {

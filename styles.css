@@ -477,7 +477,48 @@ a:focus-visible {
 
 .hero-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
+  gap: 12px;
+}
+
+.btn-hero-wish {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 58px;
+  padding: 13px 24px;
+  border-radius: 999px;
+  background: linear-gradient(155deg, rgba(255, 254, 251, 0.94), rgba(245, 237, 226, 0.82));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--accent-red);
+  text-decoration: none;
+  font-size: 1.02rem;
+  font-weight: 700;
+  border: 1.5px solid rgba(166, 124, 82, 0.52);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    0 6px 18px rgba(44, 38, 35, 0.08);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.25s ease;
+}
+
+.btn-hero-wish:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-gold);
+  background: linear-gradient(155deg, #FFFDF9, #F5EBDD);
+  color: var(--accent-red-dark);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    0 10px 24px rgba(139, 38, 53, 0.14);
+}
+
+.btn-hero-wish:active {
+  transform: scale(0.97);
 }
 
 .btn-primary-large {
@@ -1120,6 +1161,8 @@ a:focus-visible {
 }
 
 .btn-load-more {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1684,9 +1727,14 @@ body.lightbox-open .music-toggle-btn {
   .hero-photo-frame,
   .hero-card,
   .btn-primary-large::after,
+  .btn-wish-submit::after,
   .water-orb,
   .water-ring,
-  .water-ripple-dot {
+  .water-ripple-dot,
+  .gb-orb,
+  .gb-ring,
+  .wish-card,
+  .guestbook-nudge {
     animation: none !important;
   }
   .justified-row {
@@ -1966,5 +2014,854 @@ body.lightbox-open .music-toggle-btn {
 
   .hero-card {
     padding: 36px 32px;
+  }
+}
+
+/* ==========================================================================
+   SỔ LƯU BÚT & GỬI LỜI CHÚC MỪNG — PHONG CÁCH THIỆP CƯỚI KÍNH GIỌT NƯỚC
+   ========================================================================== */
+
+.guestbook-section {
+  position: relative;
+  overflow-x: clip;
+  padding: 54px 0 64px;
+  scroll-margin-top: var(--header-offset);
+  background:
+    radial-gradient(circle at 12% 14%, rgba(212, 174, 128, 0.17), transparent 46%),
+    radial-gradient(circle at 88% 82%, rgba(139, 38, 53, 0.08), transparent 48%),
+    linear-gradient(180deg, var(--bg-cream) 0%, #F7F0E5 52%, var(--bg-cream) 100%);
+  border-top: 1.5px solid var(--border-warm);
+}
+
+.guestbook-ambient-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.gb-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(44px);
+  opacity: 0.42;
+  animation: orb-float 18s ease-in-out infinite alternate;
+}
+
+.gb-orb-1 {
+  top: -30px;
+  right: 8%;
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(circle, rgba(212, 174, 128, 0.36), transparent 70%);
+}
+
+.gb-orb-2 {
+  bottom: 20px;
+  left: 5%;
+  width: 290px;
+  height: 290px;
+  background: radial-gradient(circle, rgba(168, 72, 86, 0.16), transparent 70%);
+  animation-delay: -7s;
+}
+
+.gb-ring {
+  position: absolute;
+  top: 140px;
+  left: 50%;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(166, 124, 82, 0.22);
+  transform: translate(-50%, -50%) scale(0.4);
+  opacity: 0;
+  animation: soft-water-ring 11s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.guestbook-container {
+  position: relative;
+  z-index: 1;
+}
+
+.guestbook-heading {
+  text-align: center;
+  max-width: 760px;
+  margin: 0 auto 36px;
+}
+
+.guestbook-crest {
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 6px 14px rgba(139, 38, 53, 0.14));
+}
+
+.guestbook-divider {
+  margin: 14px auto 18px;
+  max-width: 210px;
+}
+
+.guestbook-invitation {
+  margin: 0 auto;
+  max-width: 720px;
+  font-size: 1.03rem;
+  line-height: 1.78;
+  color: var(--text-muted);
+}
+
+/* Bố cục 2 cột trên máy tính & xếp dọc gọn gàng trên điện thoại */
+.guestbook-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+/* Cột trái: Thiệp kính giọt nước nhập lời chúc */
+.guestbook-form-card {
+  position: relative;
+  border-radius: 24px;
+  padding: 28px 20px 26px;
+  background: linear-gradient(158deg, rgba(255, 254, 251, 0.94), rgba(248, 241, 231, 0.84));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(166, 124, 82, 0.38);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -4px 14px rgba(166, 124, 82, 0.06),
+    0 14px 36px rgba(44, 38, 35, 0.08);
+}
+
+.guestbook-form-card::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(166, 124, 82, 0.28);
+  border-radius: 17px;
+  pointer-events: none;
+}
+
+.guestbook-form-header {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(166, 124, 82, 0.22);
+}
+
+.guestbook-card-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.42rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.28;
+}
+
+.guestbook-card-sub {
+  margin: 5px 0 0;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.guestbook-form {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.form-label {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.4;
+}
+
+.form-label-soft {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.required-mark {
+  color: var(--accent-red);
+}
+
+.form-input,
+.form-select,
+.form-textarea {
+  width: 100%;
+  font-family: inherit;
+  font-size: 1rem; /* 18px chuẩn dễ đọc cho người lớn tuổi */
+  line-height: 1.55;
+  color: var(--text-main);
+  background-color: rgba(255, 253, 249, 0.95);
+  border: 1.5px solid rgba(166, 124, 82, 0.36);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 3px rgba(44, 38, 35, 0.04),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+}
+
+.form-input,
+.form-select {
+  min-height: 54px;
+  padding: 12px 16px;
+}
+
+.form-select-wrap {
+  position: relative;
+}
+
+.form-select-wrap::after {
+  content: '';
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-right: 2.2px solid var(--accent-gold-dark);
+  border-bottom: 2.2px solid var(--accent-gold-dark);
+  transform: translateY(-65%) rotate(45deg);
+  pointer-events: none;
+}
+
+.form-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 44px;
+  cursor: pointer;
+}
+
+.form-textarea {
+  min-height: 128px;
+  padding: 13px 16px;
+  resize: vertical;
+}
+
+.form-input::placeholder,
+.form-textarea::placeholder {
+  color: rgba(89, 77, 69, 0.65);
+}
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  outline: none;
+  border-color: var(--accent-red);
+  background-color: #FFFFFF;
+  box-shadow: 0 0 0 3.5px rgba(139, 38, 53, 0.14);
+}
+
+/* Các nút lời chúc gợi ý chạm 1 lần */
+.wish-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wish-chip {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(166, 124, 82, 0.34);
+  background: linear-gradient(180deg, rgba(255, 254, 252, 0.94), rgba(245, 237, 226, 0.82));
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.38;
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 3px 10px rgba(44, 38, 35, 0.04);
+  transition:
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.2s ease,
+    background 0.22s ease,
+    color 0.2s ease,
+    box-shadow 0.22s ease;
+}
+
+.wish-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-gold);
+  background: linear-gradient(180deg, #FFFDF9, #F4E9DA);
+  color: var(--accent-red);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 6px 14px rgba(166, 124, 82, 0.14);
+}
+
+.wish-chip:active {
+  transform: scale(0.96);
+}
+
+.wish-chip.is-active,
+.wish-chip.is-selected,
+.wish-chip[aria-pressed="true"] {
+  background: linear-gradient(145deg, #B5885B 0%, #986D43 100%);
+  border-color: rgba(235, 206, 170, 0.85);
+  color: #FFFDF9;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 247, 234, 0.45),
+    0 6px 16px rgba(166, 124, 82, 0.28);
+}
+
+/* Nút Gửi Lời Chúc Mừng màu đỏ đô kính giọt nước ánh kim */
+.btn-wish-submit {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 14px 24px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #9F2E40 0%, #862231 55%, #6F1926 100%);
+  color: #FFFDF9;
+  border: 1.5px solid rgba(229, 193, 147, 0.72);
+  font-size: 1.04rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 240, 230, 0.4),
+    inset 0 -4px 12px rgba(48, 8, 15, 0.25),
+    0 10px 26px rgba(139, 38, 53, 0.28);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, filter 0.2s ease;
+}
+
+.btn-wish-submit::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent, rgba(255, 248, 235, 0.3), transparent);
+  animation: btn-sheen 5.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.btn-wish-submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 240, 230, 0.48),
+    inset 0 -4px 12px rgba(48, 8, 15, 0.25),
+    0 14px 30px rgba(139, 38, 53, 0.34);
+  filter: brightness(1.04);
+}
+
+.btn-wish-submit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-wish-submit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.wish-form-status {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.55;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.wish-form-status:empty {
+  display: none;
+}
+
+.wish-form-status.is-error,
+.wish-form-status[data-state="error"] {
+  color: #A62133;
+}
+
+.wish-form-status.is-info,
+.wish-form-status[data-state="info"] {
+  color: var(--accent-gold-dark);
+}
+
+.wish-form-status.is-success,
+.wish-form-status[data-state="success"] {
+  color: #2C6A45;
+}
+
+/* Cột phải: Bức tường lưu giữ lời chúc */
+.guestbook-wall {
+  display: flex;
+  flex-direction: column;
+}
+
+.wishes-wall-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 18px;
+  padding-bottom: 13px;
+  border-bottom: 1.5px solid rgba(166, 124, 82, 0.28);
+}
+
+.wishes-wall-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+
+.wishes-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 15px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.94), rgba(242, 235, 224, 0.86));
+  border: 1.5px solid rgba(166, 124, 82, 0.36);
+  color: var(--accent-red);
+  font-size: 0.88rem;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.wishes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Từng tấm thiệp lời chúc như trang lưu bút giấy kem ấm ánh vàng */
+.wish-card {
+  position: relative;
+  border-radius: 20px;
+  padding: 20px 22px 18px;
+  background: linear-gradient(160deg, rgba(255, 254, 251, 0.95), rgba(248, 241, 231, 0.84));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(166, 124, 82, 0.3);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    0 6px 20px rgba(44, 38, 35, 0.06);
+  animation: wish-card-fade 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* Hoa văn góc vàng đồng tinh tế trên mỗi thiệp lời chúc */
+.wish-card::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 22px;
+  height: 22px;
+  border-top: 1.5px solid rgba(166, 124, 82, 0.42);
+  border-right: 1.5px solid rgba(166, 124, 82, 0.42);
+  border-top-right-radius: 6px;
+  pointer-events: none;
+}
+
+.wish-card::after {
+  content: '';
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  width: 22px;
+  height: 22px;
+  border-bottom: 1.5px solid rgba(166, 124, 82, 0.34);
+  border-left: 1.5px solid rgba(166, 124, 82, 0.34);
+  border-bottom-left-radius: 6px;
+  pointer-events: none;
+}
+
+.wish-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(166, 124, 82, 0.55);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    0 12px 28px rgba(44, 38, 35, 0.09);
+}
+
+.wish-card.is-new {
+  border-color: rgba(139, 38, 53, 0.42);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    0 10px 26px rgba(139, 38, 53, 0.12);
+}
+
+@keyframes wish-card-fade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wish-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.wish-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, rgba(139, 38, 53, 0.12), rgba(166, 124, 82, 0.2));
+  border: 1.5px solid rgba(166, 124, 82, 0.52);
+  color: var(--accent-red);
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.wish-author-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.wish-author {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.wish-relation-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background-color: rgba(166, 124, 82, 0.14);
+  border: 1px solid rgba(166, 124, 82, 0.28);
+  color: var(--accent-gold-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.wish-time {
+  flex-shrink: 0;
+  align-self: flex-start;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding-top: 2px;
+}
+
+.wish-body {
+  margin: 0 0 14px;
+  font-size: 1rem; /* 18px */
+  line-height: 1.72;
+  color: var(--text-main);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.wish-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(166, 124, 82, 0.28);
+}
+
+.wish-heart-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(166, 124, 82, 0.32);
+  background: linear-gradient(180deg, rgba(255, 254, 252, 0.92), rgba(246, 239, 229, 0.8));
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.wish-heart-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(139, 38, 53, 0.45);
+  color: var(--accent-red);
+}
+
+.wish-heart-btn:active {
+  transform: scale(0.95);
+}
+
+.wish-heart-btn.is-liked,
+.wish-heart-btn[aria-pressed="true"] {
+  background: linear-gradient(145deg, rgba(139, 38, 53, 0.14), rgba(166, 124, 82, 0.12));
+  border-color: rgba(139, 38, 53, 0.5);
+  color: var(--accent-red);
+}
+
+.wish-heart-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--accent-red);
+}
+
+.wish-heart-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background-color: rgba(166, 124, 82, 0.14);
+  color: var(--accent-gold-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.wish-heart-btn.is-liked .wish-heart-count,
+.wish-heart-btn[aria-pressed="true"] .wish-heart-count {
+  background-color: rgba(139, 38, 53, 0.16);
+  color: var(--accent-red);
+}
+
+.wishes-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.wishes-load-more-wrap[hidden] {
+  display: none;
+}
+
+.wishes-sync-note {
+  margin: 16px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.wishes-sync-note:empty {
+  display: none;
+}
+
+/* ==========================================================================
+   THIỆP LỜI MỜI KHÉO NỔI TINH TẾ (#guestbook-nudge)
+   ========================================================================== */
+
+.guestbook-nudge {
+  position: fixed;
+  left: 16px;
+  bottom: 18px;
+  z-index: 94;
+  width: calc(100vw - 32px);
+  max-width: 340px;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px 14px 13px 13px;
+  border-radius: 20px;
+  background: linear-gradient(155deg, rgba(255, 254, 251, 0.94), rgba(246, 238, 227, 0.88));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(166, 124, 82, 0.46);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    0 12px 32px rgba(44, 38, 35, 0.16);
+  animation: nudge-slide-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.guestbook-nudge[hidden] {
+  display: none !important;
+}
+
+body.lightbox-open .guestbook-nudge {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+@keyframes nudge-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.nudge-seal {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #9C2E3F, #7B1E2C);
+  border: 1.5px solid rgba(229, 193, 147, 0.78);
+  color: #FFFDF9;
+  box-shadow: 0 4px 10px rgba(139, 38, 53, 0.24);
+  margin-top: 2px;
+}
+
+.nudge-content {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nudge-text {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.48;
+  color: var(--text-main);
+}
+
+.nudge-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nudge-open-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #9C2E3F, #7D202E);
+  color: #FFFDF9;
+  border: 1.5px solid rgba(229, 193, 147, 0.68);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(139, 38, 53, 0.24);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.nudge-open-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.nudge-open-btn:active {
+  transform: scale(0.96);
+}
+
+.nudge-close-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(166, 124, 82, 0.3);
+  background: rgba(255, 253, 249, 0.8);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.nudge-close-btn:hover {
+  background-color: var(--bg-soft);
+  border-color: var(--accent-gold);
+  color: var(--accent-red);
+}
+
+@media (max-width: 639px) {
+  .guestbook-nudge {
+    left: 12px;
+    right: 12px;
+    bottom: 80px;
+    width: auto;
+    max-width: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .guestbook-form-card {
+    padding: 32px 28px 28px;
+  }
+
+  .wish-card {
+    padding: 22px 24px 18px;
+  }
+}
+
+@media (min-width: 960px) {
+  .guestbook-section {
+    padding: 68px 0 76px;
+  }
+
+  .guestbook-layout {
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+    gap: 32px;
+  }
+
+  .guestbook-form-card {
+    position: sticky;
+    top: calc(var(--header-offset) + 14px);
   }
 }

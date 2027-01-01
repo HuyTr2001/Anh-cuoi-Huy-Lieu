@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=20261217212121">
+  <link rel="stylesheet" href="styles.css?v=20270101122926">
 </head>
 <body id="dau-trang">
   <!-- Thanh menu cố định trên cùng -->
@@ -35,6 +35,7 @@
         <a href="#khu-vuc-album" class="nav-link" data-nav="dam-hoi">Lễ Đám Hỏi</a>
         <a href="#khu-vuc-album" class="nav-link" data-nav="vu-quy">Vu Quy (25/12)</a>
         <a href="#khu-vuc-album" class="nav-link" data-nav="tan-hon">Tân Hôn (27/12)</a>
+        <a href="#so-luu-but" class="nav-link" data-nav="wishes">Lời chúc</a>
       </nav>
     </div>
   </header>
@@ -119,6 +120,13 @@
               <span>Xem Album Ảnh Cưới</span>
               <span class="btn-count" id="hero-total-count"></span>
             </a>
+            <a href="#so-luu-but" class="btn-hero-wish" id="hero-wish-btn">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+              <span>Gửi lời chúc mừng</span>
+            </a>
           </div>
         </div>
       </div>
@@ -183,6 +191,141 @@
         <!-- Lưới ảnh tối ưu không cắt mặt/đầu -->
         <div class="photo-grid" id="photo-grid" role="list">
           <!-- Tự động tạo từ dữ liệu ảnh -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Khu vực Sổ Lưu Bút & Gửi Lời Chúc Mừng -->
+    <section class="guestbook-section" id="so-luu-but" aria-labelledby="tieu-de-luu-but">
+      <!-- Hiệu ứng nền gợn nước ánh vàng hồng đồng điệu với Album -->
+      <div class="guestbook-ambient-bg" aria-hidden="true">
+        <span class="gb-orb gb-orb-1"></span>
+        <span class="gb-orb gb-orb-2"></span>
+        <span class="gb-ring"></span>
+      </div>
+
+      <div class="container guestbook-container">
+        <div class="guestbook-heading">
+          <div class="guestbook-crest" aria-hidden="true">
+            <svg viewBox="0 0 96 96" width="84" height="84" fill="none">
+              <circle cx="48" cy="48" r="43" stroke="#A67C52" stroke-width="1.3" stroke-dasharray="3 4"/>
+              <circle cx="48" cy="48" r="36" stroke="#A67C52" stroke-width="1.4"/>
+              <circle cx="48" cy="48" r="24" fill="#8B2635" stroke="#E5C193" stroke-width="1.5"/>
+              <path d="M48 56.5l-1.18-1.08C42.62 51.62 39.8 49.06 39.8 45.95c0-2.54 1.98-4.55 4.52-4.55 1.43 0 2.8.67 3.68 1.72.88-1.05 2.25-1.72 3.68-1.72 2.54 0 4.52 2.01 4.52 4.55 0 3.11-2.82 5.67-7.02 9.47L48 56.5z" fill="#FFFDF9"/>
+            </svg>
+          </div>
+          <p class="section-kicker">KỶ VẬT TINH THẦN CỦA HAI BÊN GIA ĐÌNH</p>
+          <h2 class="section-title" id="tieu-de-luu-but">Sổ Lưu Bút Gia Đình</h2>
+
+          <div class="divider-ornament guestbook-divider" aria-hidden="true">
+            <span></span>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="#8B2635">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+            <span></span>
+          </div>
+
+          <p class="guestbook-invitation">
+            Những bức ảnh sẽ lưu giữ khoảnh khắc, còn lời chúc của ông bà, cô chú và anh chị em sẽ là kỷ vật tinh thần quý giá nhất mà Gia Huy &amp; Dương Liễu gìn giữ suốt chặng đường hôn nhân. Nếu tiện đôi phút, xin mời cả nhà gửi lại một lời chúc phúc nhỏ cho hai vợ chồng chúng con nhé.
+          </p>
+        </div>
+
+        <div class="guestbook-layout">
+          <!-- Cột trái: Thiệp kính giọt nước gửi lời chúc -->
+          <div class="guestbook-form-card">
+            <div class="guestbook-form-header">
+              <h3 class="guestbook-card-title">Gửi Đôi Lời Chúc Phúc</h3>
+              <p class="guestbook-card-sub">Dành tặng Gia Huy &amp; Dương Liễu nhân ngày vui trăm năm</p>
+            </div>
+
+            <form class="guestbook-form" id="guestbook-form" novalidate>
+              <div class="form-field">
+                <label class="form-label" for="wish-name">
+                  Tên của ông bà, cô chú / anh chị <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="wish-name"
+                  name="name"
+                  class="form-input"
+                  required
+                  aria-required="true"
+                  maxlength="80"
+                  autocomplete="name"
+                  placeholder="Ví dụ: Cô Hoa, Chú Minh, Bạn Tuấn..."
+                >
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="wish-relation">Vai vế / Mối quan hệ</label>
+                <div class="form-select-wrap">
+                  <select id="wish-relation" name="relation" class="form-select">
+                    <option value="Ông Bà">Ông Bà</option>
+                    <option value="Cô Chú / Bác">Cô Chú / Bác</option>
+                    <option value="Anh Chị Em">Anh Chị Em</option>
+                    <option value="Bạn Bè">Bạn Bè</option>
+                    <option value="Đồng Nghiệp">Đồng Nghiệp</option>
+                    <option value="Người Thân Hai Họ" selected>Người Thân Hai Họ</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-field form-suggestions-field">
+                <span class="form-label form-label-soft" id="wish-suggestions-label">
+                  Hoặc chọn nhanh lời chúc gợi ý (chạm 1 lần):
+                </span>
+                <div class="wish-suggestions" id="wish-suggestions" role="group" aria-labelledby="wish-suggestions-label">
+                  <!-- Tự động tạo các nút lời chúc gợi ý từ guestbook.js?v=20270101122926 -->
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="wish-message">
+                  Lời chúc mừng <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <textarea
+                  id="wish-message"
+                  name="message"
+                  class="form-textarea"
+                  required
+                  aria-required="true"
+                  maxlength="500"
+                  rows="4"
+                  placeholder="Viết đôi lời chúc phúc tới Gia Huy &amp; Dương Liễu..."
+                ></textarea>
+              </div>
+
+              <button type="submit" class="btn-wish-submit" id="wish-submit-btn">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 2L11 13"></path>
+                  <path d="M22 2l-7 20-4-9-9-4 20-7z"></path>
+                </svg>
+                <span>Gửi Lời Chúc Mừng</span>
+              </button>
+
+              <p class="wish-form-status" id="wish-form-status" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+
+          <!-- Cột phải: Bức tường lưu giữ lời chúc gia đình -->
+          <div class="guestbook-wall">
+            <div class="wishes-wall-header">
+              <h3 class="wishes-wall-title">Những Lời Chúc Yêu Thương</h3>
+              <span class="wishes-count-pill" id="wishes-count">0 lời chúc</span>
+            </div>
+
+            <div class="wishes-list" id="wishes-list" aria-live="polite">
+              <!-- Tự động hiển thị các thiệp lời chúc từ guestbook.js?v=20270101122926 -->
+            </div>
+
+            <div class="wishes-load-more-wrap" id="wishes-load-more-wrap" hidden>
+              <button type="button" class="btn-load-more" id="wishes-load-more-btn">
+                <span>Xem thêm lời chúc</span>
+              </button>
+            </div>
+
+            <p class="wishes-sync-note" id="wishes-sync-note"></p>
+          </div>
         </div>
       </div>
     </section>
@@ -328,10 +471,34 @@
     </div>
   </div>
 
+  <!-- Thiệp lời mời nhỏ tinh tế nhắc gửi lời chúc khi xem ảnh -->
+  <aside
+    class="guestbook-nudge"
+    id="guestbook-nudge"
+    aria-label="Lời mời gửi lời chúc mừng"
+    hidden
+  >
+    <div class="nudge-seal" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+    </div>
+    <div class="nudge-content">
+      <p class="nudge-text">Gia Huy &amp; Dương Liễu rất mong nhận được đôi lời chúc phúc từ bạn ♥</p>
+      <div class="nudge-actions">
+        <button type="button" class="nudge-open-btn" id="nudge-open-btn">Gửi lời chúc</button>
+      </div>
+    </div>
+    <button type="button" class="nudge-close-btn" id="nudge-close-btn" aria-label="Ẩn lời nhắc">
+      <span aria-hidden="true">✕</span>
+    </button>
+  </aside>
+
   <!-- Thông báo nhỏ thân thiện khi bấm tải ảnh hoặc bật nhạc -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="assets/photos.js?v=20261217212121"></script>
-  <script src="app.js?v=20261217212121"></script>
+  <script src="assets/photos.js?v=20270101122926"></script>
+  <script src="app.js?v=20270101122926"></script>
+  <script src="guestbook.js?v=20270101122926"></script>
 </body>
 </html>
